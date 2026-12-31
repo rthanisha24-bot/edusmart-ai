@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EduSmart AI</title>
+<meta name="claude:search" content="A study management and exam preparation web app prototype. Students add subjects, generate a study timetable, time study sessions, take quizzes and view charts, with a sidebar layout in purple and blue.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#0b0d1a;--card:#121527;--ink:#f3f4ff;--mute:#9aa0bd;--line:#252a45;--p:#6366f1;--b:#06b6d4;--g:#10b981;--soft:#1b1f38;--grad:linear-gradient(100deg,#6366f1,#06b6d4);color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);background:var(--bg)}
+*{box-sizing:inherit}body{margin:0;min-height:100vh;color:var(--ink);font:15px/1.55 'Plus Jakarta Sans',system-ui,sans-serif;background:radial-gradient(1.5px 1.5px at 20% 30%,#818cf8 99%,#0000) 0 0/230px 210px,radial-gradient(1.5px 1.5px at 70% 80%,#34d399 99%,#0000) 0 0/310px 270px,var(--bg)}
+h1,h2,h3,.big,nav b{font-family:'Space Grotesk',system-ui,sans-serif}
+nav{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;max-width:1100px;margin:14px auto;padding:10px 16px;border:1px solid var(--line);border-radius:18px;background:#0e1122e6}nav b{font-size:20px}nav b span{color:#22d3ee}
+.tabs{display:flex;overflow-x:auto;max-width:100%;background:var(--soft);border-radius:12px;padding:3px}.tabs button{background:none;border:0;white-space:nowrap;margin:0;padding:6px 9px;font-size:13px}.tabs button.on{background:var(--grad)}
+main{max-width:1100px;margin:auto;padding:8px 16px 40px}h1{font-size:30px;margin:12px 0 16px}h2{font-size:28px;text-align:center;margin:48px 0 16px}h3{margin:0 0 8px;font-size:17px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));margin-bottom:16px}
+.card{background:#121527e6;border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:16px;overflow-x:auto}.grid .card{margin:0}
+.hero{align-items:center;padding:28px 0 16px}.hero h1{font-size:clamp(34px,6vw,58px);line-height:1.05}.hero em{display:block;font-style:normal;background:linear-gradient(90deg,#06b6d4,#10b981);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rings{display:flex;gap:12px;margin:12px 0}.ring{flex:1;text-align:center;background:var(--soft);border-radius:14px;padding:12px}.ring div{width:84px;height:84px;margin:auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(var(--soft) 58%,#0000 60%),conic-gradient(#22d3ee calc(var(--v)*1%),#2b3052 0);font-weight:700}
+.path{display:flex;gap:18px;overflow-x:auto;justify-content:safe center;padding:12px 4px}.node{flex:none;width:110px;background:none;border:0;padding:4px}.node span{display:grid;place-items:center;width:78px;height:78px;margin:0 auto 8px;border:2px solid var(--c);border-radius:16px;background:#080a14;font-weight:700}.node.on span{box-shadow:0 0 22px var(--c)}
+.big{font-size:30px;font-weight:700;color:#22d3ee}small,.m{color:var(--mute)}
+input,select,textarea{font:inherit;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);max-width:100%;margin:3px 0}
+button{font:inherit;font-weight:600;cursor:pointer;border:1px solid #0000;background:var(--grad);color:#fff;border-radius:11px;padding:8px 14px;margin:3px 3px 3px 0}button.g{background:var(--soft);border-color:var(--line)}button:focus-visible{outline:2px solid #22d3ee}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.bar{height:8px;background:#2b3052;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#6366f1,#22d3ee,#10b981)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.cal button{min-height:60px;margin:0;padding:3px;font-size:11px;text-align:left;background:var(--soft);border-color:var(--line);overflow:hidden}.cal button.on{border:2px solid #22d3ee}
+.tag{display:block;color:#fff;border-radius:4px;padding:0 3px}.auth{max-width:400px;margin:6vh auto;padding:24px}.auth input{width:100%}.note{background:var(--soft);padding:9px 13px;border-radius:10px;margin-bottom:12px}
+</style></head><body><div id="root"></div>
+<script>
+const $=id=>document.getElementById(id),V=id=>$(id).value.trim();
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)},today=()=>day(0);
+const left=d=>Math.round((new Date(d)-new Date(today()))/864e5);
+const uid=()=>Math.random().toString(36).slice(2,9);
+let DB={users:{},cur:null},S=null,page='Overview',msg='',U={mode:'login',month:0,sel:today()};
+try{DB=JSON.parse(localStorage.edusmart)||DB}catch(e){}
+const save=()=>{try{localStorage.edusmart=JSON.stringify(DB)}catch(e){msg='Could not save on this device.'}};
+const hash=async s=>{try{return[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].join('.')}catch(e){return btoa(encodeURIComponent(s))}};
+const T=(name,diff)=>({id:uid(),name,diff,done:false});
+function fresh(name,level){return{name,level,hours:2,start:'17:00',days:[0,1,2,3,4,5,6],goal:'',
+subjects:[{id:uid(),name:'Physics',color:'#6246ea',weak:true,topics:[T('Newton’s laws',2),T('Work and energy',3),T('Waves',2)]},{id:uid(),name:'Mathematics',color:'#2f7cf6',weak:false,topics:[T('Quadratic equations',1),T('Trigonometry',3)]}],
+events:[],plan:[],draft:null,sessions:[],timer:null,results:[],chat:[],
+quizzes:[{id:uid(),title:'Physics basics',sub:'Physics',mins:5,qs:[{q:'What is the SI unit of force?',o:['Joule','Newton','Watt','Pascal'],a:'Newton'},{q:'Work is a vector quantity.',o:['True','False'],a:'False'},{q:'Kinetic energy = ½ × mass × ___ squared',o:[],a:'velocity'}]}]}}
+const topics=()=>S.subjects.flatMap(s=>s.topics.map(t=>({...t,s})));
+const pct=a=>a.length?Math.round(a.filter(x=>x.done).length/a.length*100):0;
+const sum=a=>a.reduce((n,x)=>n+x.secs,0),hm=s=>s<3600?Math.round(s/60)+' min':(s/3600).toFixed(1)+' h';
+const exams=()=>S.events.filter(e=>e.type=='exam'&&e.date>=today()).sort((a,b)=>a.date.localeCompare(b.date));
+const bar=p=>`<div class="bar"><i style="width:${Math.min(100,p)}%"></i></div>`;
+const chart=(rows,f)=>{const max=Math.max(...rows.map(r=>r[1]),1);return rows.map(r=>`<div style="margin:8px 0">${E(r[0])} <small>${f(r[1])}</small>${bar(r[1]/max*100)}</div>`).join('')||'<p class="m">No data yet.</p>'};
+const btn=(a,label,arg='',c='')=>`<button class="${c}" data-a="${a}" data-v="${E(arg)}">${label}</button>`;
+const sel=(id,arr,v)=>`<select id="${id}">${arr.map(x=>`<option ${x==v?'selected':''}>${E(x)}</option>`).join('')}</select>`;
+const card=(h,body)=>`<div class="card"><h3>${h}</h3>${body}</div>`;
+const studied=name=>sum(S.sessions.filter(x=>x.sub==name));
+function streak(){const d=new Set(S.sessions.map(x=>x.date));let n=0,i=d.has(today())?0:-1;while(d.has(day(i))){n++;i--}return n}
+const week=()=>[-6,-5,-4,-3,-2,-1,0].map(i=>[day(i).slice(5),sum(S.sessions.filter(x=>x.date==day(i)))]);
+
+function generate(){
+ const ex=exams(),due=n=>(ex.find(e=>e.sub==n)||{}).date||day(14);
+ const todo=topics().filter(t=>!t.done).sort((a,b)=>due(a.s.name).localeCompare(due(b.s.name))||b.s.weak-a.s.weak||b.diff-a.diff);
+ const used={},clock={},out=[],short=[];
+ const [h,m]=S.start.split(':').map(Number),begin=h*60+m,cap=Math.min(S.hours*60,1380-begin);
+ const fmt=x=>String(x/60|0).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
+ const put=(d,t,mins,kind)=>{const at=clock[d]??begin;if(at+mins>1440)return false;out.push({id:uid(),date:d,tid:t.id,sub:t.s.name,topic:t.name,kind,mins,from:fmt(at),to:fmt(at+mins),done:false});clock[d]=at+mins+10;used[d]=(used[d]||0)+mins;return true};
+ const fill=(t,need,kind,first,last)=>{for(let i=first;i<last&&need>0;i++){const d=day(i);if(!S.days.includes(new Date(d+'T12:00').getDay()))continue;const n=Math.min(need,60,cap-(used[d]||0));if(n>=20&&put(d,t,n,kind))need-=n}return need};
+ todo.forEach(t=>{const spent=S.plan.filter(p=>p.tid==t.id&&p.done&&p.kind=='Learn').reduce((n,p)=>n+p.mins,0);
+  const need=Math.max(30,[60,90,120][t.diff-1]*(t.s.weak?1.3:1)-spent),end=Math.max(1,Math.min(60,left(due(t.s.name))));
+  if(fill(t,Math.round(need),'Learn',0,Math.max(1,end-1))>0)short.push(t.name);
+  fill(t,30,'Revise and practise',Math.max(0,end-3),end)});
+ S.draft={tasks:out.sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from)),short};
+}
+const taskRow=(p,act)=>`<div class="row"><span><b>${E(p.topic)}</b><br><small>${E(p.sub)}, ${p.date} ${p.from}–${p.to}, ${E(p.kind)}${!p.done&&p.date<today()?', missed':''}</small></span><span>${act?(p.done?'✓ Done':btn('study','Start',p.id)+btn('done','Mark done',p.id,'g')):''}</span></div>`;
+
+const P={
+Overview(){const t=topics(),ex=exams(),r=S.results,now=S.plan.filter(p=>p.date==today()),n=S.subjects.find(x=>x.id==U.node)||S.subjects[0],next=n&&n.topics.find(x=>!x.done);
+ const goal=Math.min(100,Math.round(sum(S.sessions.filter(x=>x.date==today()))/(S.hours*36))),C=['#6366f1','#22d3ee','#10b981','#f59e0b','#ec4899'];
+ const ring=(v,l)=>`<div class="ring"><div style="--v:${v}">${v}%</div><small>${l}</small></div>`;
+ const stat=(l,v,to)=>`<div class="card" data-a="go" data-v="${to}" style="cursor:pointer"><small>${l}</small><div class="big">${v}</div></div>`;
+ return`<div class="grid hero"><div><h1>Welcome ${E(S.name)}, master your exams with <em>adaptive study plans.</em></h1><p class="m">Plan your syllabus, time your study and test yourself in one workspace.</p>${btn('go','Build my study plan','Planner')}${btn('quick','⚡ Try quick challenge','','g')}</div>
+ <div class="card"><small>🔥 ${streak()}-day streak</small><h3>${n?E(n.name):'Add a subject to begin'}</h3><div class="rings">${ring(pct(t),'Syllabus done')}${ring(goal,'Daily goal')}</div><div class="row"><span>AI Tutor<br><small>Scripted replies</small></span>${btn('go','Ask','Tutor','g')}</div></div></div>
+ <h2>Your skill constellation</h2><div class="card"><div class="path">${S.subjects.map((x,i)=>`<button class="node ${x==n?'on':''}" data-a="node" data-v="${x.id}" style="--c:${C[i%5]}"><span>${pct(x.topics)}%</span>${E(x.name)}</button>`).join('')||btn('go','Add a subject','Subjects')}</div>
+ ${n?`<div class="card"><small>${n.topics.filter(x=>x.done).length} of ${n.topics.length} topics done</small><h3>${E(n.name)}</h3><p class="m">${next?'Next up: '+E(next.name):'No open topics.'}</p>${bar(pct(n.topics))}<p>${next?btn('learn','Start studying',n.id):''}${btn('go','Manage topics','Subjects','g')}</p></div>`:''}</div>
+ <div class="grid">${stat('Study time',hm(sum(S.sessions)),'Analytics')}${stat('Average quiz score',r.length?Math.round(r.reduce((a,x)=>a+x.pct,0)/r.length)+'%':'None yet','Quizzes')}</div>
+ <div class="grid">${card('Next examinations',ex.map(e=>`<div class="row"><span>${E(e.title)}<br><small>${E(e.sub)}, ${e.date}</small></span><b>${left(e.date)} days</b></div>`).join('')||btn('go','Add an exam date','Calendar'))}${card('Today’s timetable',now.map(p=>taskRow(p,1)).join('')||btn('go','Open the planner','Planner'))}</div>
+ ${card('Recommendation',recommend())}`},
+Subjects(){return`<h1>Subjects and syllabus</h1><div class="card"><input id="sn" placeholder="New subject name">${btn('addsub','Add subject')}</div>`+(S.subjects.map(s=>card(`${E(s.name)} <small>${pct(s.topics)}% done, ${hm(studied(s.name))} studied</small>`,
+ bar(pct(s.topics))+s.topics.map(t=>`<div class="row"><label><input type="checkbox" data-c="${t.id}" ${t.done?'checked':''}> ${E(t.name)} <small>${['Easy','Medium','Hard'][t.diff-1]}</small></label>${btn('deltopic','Remove',t.id,'g')}</div>`).join('')+
+ `<input id="n${s.id}" placeholder="New topic"> <select id="d${s.id}"><option value="1">Easy</option><option value="2" selected>Medium</option><option value="3">Hard</option></select>${btn('addtopic','Add topic',s.id)}<br>${btn('weak',s.weak?'Marked as weak (extra time)':'Mark as weak subject',s.id,'g')}${btn('delsub',U.del==s.id?'Tap again to delete':'Delete subject',s.id,'g')}`)).join('')||'<p>Add your first subject above.</p>')},
+Planner(){const d=S.draft,missed=S.plan.filter(p=>!p.done&&p.date<today()).length;
+ return`<h1>Smart Study Planner</h1><p class="note">Rule-based planner: fixed rules, not an AI model. Weak and hard topics get more time.</p>
+ <div class="card">Hours per day <input id="ph" type="number" min="0.5" max="8" step="0.5" value="${S.hours}"> Start <input id="ps" type="time" value="${S.start}"><p>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((n,i)=>`<label><input type="checkbox" class="pd" value="${i}" ${S.days.includes(i)?'checked':''}>${n} </label>`).join('')}</p>${btn('gen',S.plan.length?'Regenerate plan':'Generate plan')}</div>
+ ${missed?`<p class="note">${missed} missed task(s). Regenerate to see a revised timetable.</p>`:''}
+ ${d?card('Proposed plan (not saved yet)',`<p>${d.tasks.length} sessions${S.plan.length?`, replacing ${S.plan.filter(p=>!p.done).length} open ones`:''}.</p>${d.short.length?`<p class="note">Not enough time to fully cover: ${E(d.short.join(', '))}. Add hours or study days.</p>`:''}${btn('accept','Accept plan')}${btn('reject','Reject','','g')}${d.tasks.map(p=>taskRow(p)).join('')}`):''}
+ ${card('Your timetable',S.plan.map(p=>taskRow(p,1)).join('')+(S.plan.length?btn('delplan','Delete plan','','g'):'<p class="m">No accepted plan yet.</p>'))}`},
+Timer(){const t=S.timer,opts=topics().map(x=>x.s.name+': '+x.name);
+ return`<h1>Study timer</h1><div class="card">${t?`<h3>${E(t.sub)}: ${E(t.topic)}</h3><div class="big" id="clock">${clockText()}</div>${btn('pause',t.since?'Pause':'Resume')}${btn('end',U.end?'Tap again to end and save':'End session','','g')}`:opts.length?sel('tt',opts)+btn('start','Start session'):'Add a topic first.'}</div>
+ ${card('Saved sessions',S.sessions.slice().reverse().map(x=>`<div class="row"><span>${E(x.sub)}: ${E(x.topic)}</span><small>${x.date}, ${hm(x.secs)}</small></div>`).join('')||'<p class="m">None yet.</p>')}`},
+Analytics(){const R=U.range||7,C=['#6366f1','#22d3ee','#10b981','#f59e0b','#ec4899'];
+ const dates=Array.from({length:R},(_,i)=>day(i-R+1)),on=d=>sum(S.sessions.filter(x=>x.date==d));
+ const now=dates.reduce((n,d)=>n+on(d),0),before=dates.reduce((n,d,i)=>n+on(day(i-2*R+1)),0);
+ const r=S.results,change=r.length>1?r[r.length-1].pct-r[0].pct:null;
+ const arrow=v=>v>0?'▲ ':v<0?'▼ ':'';
+ const stat=(l,v,s)=>`<div class="card"><small>${l}</small><div class="big">${v}</div><small>${s}</small></div>`;
+ const line=(vals,max,first,last,unit,col)=>{if(!vals.length)return'<p class="m">No data yet.</p>';const pt=vals.map((v,i)=>[vals.length>1?35+i*255/(vals.length-1):162,105-v/max*90]);return`<svg viewBox="0 0 300 125" style="width:100%" role="img" aria-label="Trend from ${E(first)} to ${E(last)}, highest scale ${max}${unit}">${[15,60,105].map(y=>`<line x1="35" x2="290" y1="${y}" y2="${y}" stroke="#252a45"/>`).join('')}<g fill="#9aa0bd" font-size="9"><text x="0" y="18">${max}${unit}</text><text x="0" y="108">0</text><text x="35" y="121">${E(first)}</text><text x="290" y="121" text-anchor="end">${E(last)}</text></g><polyline fill="none" stroke="${col}" stroke-width="2.5" points="${pt.join(' ')}"/>${pt.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${col}"/>`).join('')}</svg>`};
+ const mins=dates.map(d=>Math.round(on(d)/60)),total=sum(S.sessions);let at=0;
+ const parts=S.subjects.map((s,i)=>{const a=at;at+=total?studied(s.name)/total*100:0;return{s,c:C[i%5],a,b:at}});
+ const donut=total?`<div style="width:150px;height:150px;margin:8px auto;border-radius:50%;background:radial-gradient(#121527 52%,#0000 53%),conic-gradient(${parts.map(p=>`${p.c} ${p.a}% ${p.b}%`).join(',')},#2b3052 0)"></div>${parts.map(p=>`<div><span style="color:${p.c}">●</span> ${E(p.s.name)}: ${Math.round(p.b-p.a)}%</div>`).join('')}`:'<p class="m">Save a study session to see this.</p>';
+ return`<h1>Progress and analysis</h1><p>${btn('range','Last 7 days',7,R==7?'':'g')}${btn('range','Last 30 days',30,R==30?'':'g')}</p>
+ <div class="grid">${stat('Study time',hm(now),before?arrow(now-before)+Math.abs(Math.round((now-before)/before*100))+'% against the previous '+R+' days':'No earlier period to compare')}${stat('Quiz improvement',change===null?'Not yet':arrow(change)+Math.abs(change)+' points',change===null?'Take two quizzes to compare':'Latest score against your first')}${stat('Syllabus done',pct(topics())+'%',topics().filter(t=>!t.done).length+' topics left')}</div>
+ <div class="grid">${card('Daily study minutes',line(mins,Math.max(60,...mins),dates[0].slice(5),'Today',' min','#22d3ee'))}${card('Quiz score trend',line(r.map(x=>x.pct),100,r[0]?r[0].date.slice(5):'',r.length?r[r.length-1].date.slice(5):'','%','#10b981'))}${card('Where your time goes (all time)',donut)}${card('Syllabus completion',chart(S.subjects.map(s=>[s.name,pct(s.topics)]),v=>v+'%'))}${card('Planned and actual (all time)',chart([['Planned to date',S.plan.filter(p=>p.date<=today()).reduce((n,p)=>n+p.mins*60,0)],['Actual',total]],hm))}</div>`},
+Quizzes(){const q=U.quiz;
+ if(q){const x=q.qs[q.i];return`<h1>${E(q.title)}</h1><div class="card"><small>Question ${q.i+1} of ${q.qs.length}, time left <b id="qclock"></b></small><h3>${E(x.q)}</h3>${x.o.length?x.o.map(o=>`<label class="row" style="justify-content:flex-start"><input type="radio" name="o" data-o="${E(o)}" ${q.ans[q.i]==o?'checked':''}> ${E(o)}</label>`).join(''):`<input data-o="text" value="${E(q.ans[q.i])}" placeholder="Your answer">`}<p>${q.qs.map((_,i)=>btn('jump',(q.ans[i]?'✓ ':'')+(i+1),i,i==q.i?'':'g')).join('')}</p>${btn('jump','Previous',Math.max(0,q.i-1),'g')}${btn('jump','Next',Math.min(q.qs.length-1,q.i+1),'g')}${btn('submit',U.sure?`Confirm (${q.qs.filter((_,i)=>!q.ans[i]).length} unanswered)`:'Submit quiz')}</div>`}
+ const r=U.res;
+ return`<h1>Quiz Studio</h1>${r?card(`Result: ${r.score} of ${r.qs.length} (${r.pct}%)`,r.qs.map((x,i)=>`<div class="row"><span>${E(x.q)}<br><small>Your answer: ${E(r.ans[i]||'none')}. Correct: ${E(x.a)}</small></span>${ok(x,r.ans[i])?'✓':'✗'}</div>`).join('')):''}
+ ${card('Saved quizzes',S.quizzes.map(z=>`<div class="row"><span>${E(z.title)} <small>${E(z.sub)}, ${z.qs.length} questions</small></span><span>${btn('take','Start',z.id)}${btn('delquiz','Delete',z.id,'g')}</span></div>`).join('')||'<p class="m">No quizzes yet.</p>')}
+ ${card('Add a question',`<p class="m">Use an existing title to add to that quiz.</p><input id="qt" placeholder="Quiz title"> ${sel('qs',S.subjects.map(s=>s.name))} <input id="qm" type="number" min="1" value="5" style="width:70px"> minutes<br><input id="qq" placeholder="Question" style="width:100%"><input id="qo" placeholder="Options split by | (blank for short answer)" style="width:100%"><input id="qa" placeholder="Correct answer">${btn('addq','Save question')}`)}`},
+Calendar(){const b=new Date();b.setDate(1);b.setMonth(b.getMonth()+U.month);const n=new Date(b.getFullYear(),b.getMonth()+1,0).getDate();let c='<small></small>'.repeat(b.getDay());
+ const col={exam:'#c2334d',assignment:'#a35f00',revision:'#6246ea',study:'#2f7cf6',reminder:'#157a5b'};
+ for(let i=1;i<=n;i++){const d=iso(new Date(b.getFullYear(),b.getMonth(),i));c+=`<button data-a="pick" data-v="${d}" class="${d==U.sel?'on':''}">${d==today()?`<b>${i} today</b>`:i}${S.events.filter(e=>e.date==d).map(e=>`<span class="tag" style="background:${col[e.type]}">${E(e.title)}</span>`).join('')}</button>`}
+ return`<h1>Exam calendar</h1><div class="card">${btn('month','Previous',-1,'g')}${btn('month','Today',0,'g')}${btn('month','Next',1,'g')} <b>${b.toLocaleString('en',{month:'long',year:'numeric'})}</b><div class="cal">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<small>${x}</small>`).join('')}${c}</div></div>
+ ${card('Events on '+U.sel,S.events.filter(e=>e.date==U.sel).map(e=>`<div class="row"><span>${E(e.title)} <small>${e.type}, ${E(e.sub)}</small></span>${btn('delev','Delete',e.id,'g')}</div>`).join('')+`<input id="et" placeholder="Title"> ${sel('ey',Object.keys(col))} ${sel('es',S.subjects.map(s=>s.name))}${btn('addev','Add event')}`)}
+ ${card('Exam countdown',exams().map(e=>{const s=S.subjects.find(s=>s.name==e.sub),p=s?pct(s.topics):0;return`<div style="margin:10px 0">${E(e.title)}: <b>${left(e.date)} days</b>, ${p}% prepared${bar(p)}</div>`}).join('')||'<p class="m">No upcoming exams. Pick a date and add one.</p>')}`},
+Tutor(){return`<h1>AI Tutor</h1><p class="note">Replies are scripted study prompts. No AI service is connected.</p><div class="card">${sel('ts',topics().map(x=>x.s.name+': '+x.name),U.topic)}${S.chat.map(m=>`<div class="row" style="justify-content:${m.me?'flex-end':'flex-start'}"><span style="white-space:pre-line" class="${m.me?'note':''}">${E(m.t)}</span></div>`).join('')}<div>${['Explain step by step','Give an example','Practice question'].map(x=>btn('ask',x,x,'g')).join('')}</div><input id="ci" placeholder="Ask about this topic" style="width:70%">${btn('send','Send')}${btn('newchat','New conversation','','g')}</div>`},
+Profile(){const hrs=sum(S.sessions)/3600,B=[[1,'🌱','First step'],[5,'📘','Getting started'],[10,'🔥','Focused learner'],[25,'⭐','Dedicated scholar'],[50,'🏆','Study champion'],[100,'👑','Study legend']],next=B.find(b=>hrs<b[0]),got=B.filter(b=>hrs>=b[0]);
+ const f=(id,l,v,type='text')=>`<label>${l}<br><input id="${id}" type="${type}" value="${E(v||'')}" style="width:100%"></label>`;
+ const groups={School:Array.from({length:12},(_,i)=>'Class '+(i+1)),College:['1st year','2nd year','3rd year','4th year','5th year','Postgraduate']},all=Object.values(groups).flat();
+ const level=`<label>Class (school) or year (college)<br><select id="fl" style="width:100%"><option value="">Choose</option>${S.level&&!all.includes(S.level)?`<option selected>${E(S.level)}</option>`:''}${Object.entries(groups).map(([g,a])=>`<optgroup label="${g}">${a.map(x=>`<option ${x==S.level?'selected':''}>${x}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
+ return`<h1>Profile</h1><div class="card"><h3>${E(S.name)} ${got.length?got[got.length-1][1]:''}</h3><small>${E([S.level,S.course,S.school].filter(Boolean).join(', ')||'Add your school or college details below')}</small></div>
+ <div class="card"><h3>Study badges</h3><p class="m">${hm(sum(S.sessions))} studied, ${got.length} of ${B.length} badges earned, ${streak()}-day streak.</p>${next?`<p>${(next[0]-hrs).toFixed(1)} h more to earn ${next[2]}.</p>${bar(hrs/next[0]*100)}`:'<p>You have earned every badge.</p>'}<div class="grid" style="margin-top:14px">${B.map(b=>`<div class="ring" style="opacity:${hrs>=b[0]?1:.45}"><div style="--v:${Math.min(100,Math.round(hrs/b[0]*100))};font-size:32px">${hrs>=b[0]?b[1]:'🔒'}</div><b>${b[2]}</b><br><small>${b[0]} h of study</small></div>`).join('')}</div></div>
+ <div class="card"><h3>Personal and academic details</h3><div class="grid">${f('fn','Full name',S.name)}${f('fs','School or college name',S.school)}${level}${f('fc','Stream or course (e.g. Science, B.Tech CSE)',S.course)}${f('fx','Section or semester',S.section)}${f('fb','Board or university',S.board)}${f('fci','City',S.city)}${f('fd','Date of birth',S.dob,'date')}${f('fg','Learning goal',S.goal)}</div>${btn('profile','Save profile')}<p><small>${E(DB.cur)}</small></p>${btn('wipe',U.wipe?'Tap again to clear':'Clear sample and study data','','g')}${btn('logout','Log out')}</div>`}};
+function recommend(){const t=topics().filter(t=>!t.done).sort((a,b)=>b.s.weak-a.s.weak||b.diff-a.diff)[0],low=S.results.filter(r=>r.pct<60).pop();return low?`Revise ${E(low.sub)}: you scored ${low.pct}% on “${E(low.title)}”.`:t?`Start with ${E(t.name)} (${E(t.s.name)}) because it is open and ${t.s.weak?'in a weak subject':'among your harder topics'}.`:'All topics are done. Practise a quiz to keep them fresh.'}
+const ok=(x,a)=>(a||'').trim().toLowerCase()==x.a.trim().toLowerCase();
+const secs=()=>S.timer?Math.floor((S.timer.acc+(S.timer.since?Date.now()-S.timer.since:0))/1000):0;
+const clockText=()=>new Date(secs()*1000).toISOString().slice(11,19);
+function finish(){const q=U.quiz,score=q.qs.filter((x,i)=>ok(x,q.ans[i])).length;U.res={...q,score,pct:Math.round(score/q.qs.length*100)};S.results.push({title:q.title,sub:q.sub,date:today(),pct:U.res.pct});U.quiz=null;U.sure=0;save();render()}
+
+function render(){
+ S=DB.users[DB.cur]?.data;
+ if(!S){const r=U.mode=='register';$('root').innerHTML=`<div class="auth card"><h1>✦ EduSmart <span style="color:#22d3ee">AI</span></h1><p class="note">Accounts are stored only in this browser. Don’t use a real password.</p>${msg?`<p role="alert">${E(msg)}</p>`:''}${r?'<input id="an" placeholder="Full name"><input id="al" placeholder="Level or grade">':''}<input id="ae" type="email" placeholder="Email"><input id="ap" type="password" placeholder="${U.mode=='reset'?'New password':'Password'}">${r?'<input id="ac" type="password" placeholder="Confirm password"><label><input type="checkbox" id="at" style="width:auto"> I accept the terms</label><br>':''}<label><input type="checkbox" style="width:auto" data-show> Show password</label><br>${btn('auth',r?'Create account':U.mode=='reset'?'Reset password':'Log in')}${btn('mode',r||U.mode=='reset'?'Back to login':'Sign up',r||U.mode=='reset'?'login':'register','g')}${U.mode=='login'?btn('mode','Forgot password','reset','g')+btn('guest','Try without an account','','g'):''}</div>`;return}
+ const names={Overview:'Overview',Subjects:'Subjects',Planner:'Planner',Timer:'Timer',Tutor:'AI Tutor',Quizzes:'Quizzes',Analytics:'Progress',Calendar:'Calendar',Profile:'Profile'};
+ $('root').innerHTML=`<nav><b>✦ EduSmart <span>AI</span></b><div class="tabs">${Object.keys(names).map(k=>btn('go',names[k],k,k==page?'on':'')).join('')}</div>${btn('go','Start learning','Timer')}</nav><main>${msg?`<p class="note" role="status">${E(msg)}</p>`:''}${P[page]()}</main>`;msg='';
+}
+const A={
+go:v=>{page=v},range:v=>{U.range=+v},node:v=>{U.node=v},
+quick(){page='Quizzes';if(S.quizzes[0])A.take(S.quizzes[0].id)},
+learn(v){const n=S.subjects.find(x=>x.id==v),t=n.topics.find(x=>!x.done);if(S.timer)msg='Finish the running session first.';else S.timer={sub:n.name,topic:t.name,acc:0,since:Date.now()};page='Timer'},mode:v=>{U.mode=v;msg=''},
+async auth(){const e=V('ae').toLowerCase(),p=$('ap').value,u=DB.users[e];
+ if(!/^\S+@\S+\.\S+$/.test(e))return msg='Enter a valid email address.';
+ if(p.length<8)return msg='Password needs at least 8 characters.';
+ if(U.mode=='register'){if(u)return msg='That email already has an account. Log in instead.';if(!V('an'))return msg='Enter your name.';if(p!=$('ac').value)return msg='Passwords do not match.';if(!$('at').checked)return msg='Accept the terms to continue.';DB.users[e]={pw:await hash(p),data:fresh(V('an'),V('al'))};DB.cur=e;page='Overview';msg='Account created. Sample subjects are included.'}
+ else if(U.mode=='reset'){if(!u)return msg='No account with that email.';u.pw=await hash(p);U.mode='login';msg='Password changed. Log in.'}
+ else{if(!u)return msg='No account with this email in this browser. Tap Sign up first.';if(u.pw!=await hash(p))return msg='Wrong password. Use Forgot password to set a new one.';DB.cur=e;msg=''}},
+guest(){DB.users.guest=DB.users.guest||{pw:'',data:fresh('Student','')};DB.cur='guest';page='Overview';msg=''},
+logout(){DB.cur=null;U={mode:'login',month:0,sel:today()}},
+addsub(){const n=V('sn');if(n&&!S.subjects.some(s=>s.name==n))S.subjects.push({id:uid(),name:n,weak:false,topics:[]});else msg='Enter a new subject name.'},
+delsub(v){if(U.del==v)S.subjects=S.subjects.filter(s=>s.id!=v);U.del=U.del==v?0:v},
+addtopic(v){const n=V('n'+v);if(n)S.subjects.find(s=>s.id==v).topics.push(T(n,+V('d'+v)))},
+deltopic(v){S.subjects.forEach(s=>s.topics=s.topics.filter(t=>t.id!=v))},
+weak(v){const s=S.subjects.find(s=>s.id==v);s.weak=!s.weak},
+gen(){S.hours=Math.min(8,Math.max(.5,+V('ph')||2));S.start=V('ps')||'17:00';S.days=[...document.querySelectorAll('.pd:checked')].map(x=>+x.value);generate();if(!S.draft.tasks.length){msg='No sessions fit. Check study days, start time and open topics.';S.draft=null}},
+accept(){S.plan=[...S.plan.filter(p=>p.done),...S.draft.tasks];S.draft=null;msg='Plan accepted.'},
+reject(){S.draft=null},delplan(){S.plan=[];msg='Plan deleted.'},
+done(v){const p=S.plan.find(p=>p.id==v);p.done=true;if(S.plan.filter(x=>x.tid==p.tid).every(x=>x.done))S.subjects.forEach(s=>s.topics.forEach(t=>{if(t.id==p.tid)t.done=true}))},
+study(v){if(S.timer)msg='Finish the running session first.';else{const p=S.plan.find(p=>p.id==v);S.timer={sub:p.sub,topic:p.topic,acc:0,since:Date.now()}}page='Timer'},
+start(){const [sub,...t]=V('tt').split(': ');S.timer={sub,topic:t.join(': '),acc:0,since:Date.now()}},
+pause(){const t=S.timer;if(t.since){t.acc+=Date.now()-t.since;t.since=0}else t.since=Date.now()},
+end(){if(!U.end){U.end=1;return}S.sessions.push({sub:S.timer.sub,topic:S.timer.topic,date:today(),secs:secs()});S.timer=null;U.end=0;msg='Session saved.'},
+addq(){const title=V('qt'),q=V('qq'),a=V('qa'),o=V('qo').split('|').map(x=>x.trim()).filter(Boolean);if(!title||!q||!a)return msg='Add a title, question and answer.';if(o.length&&!o.some(x=>x.toLowerCase()==a.toLowerCase()))return msg='The correct answer must be one of the options.';let z=S.quizzes.find(z=>z.title==title);if(!z)S.quizzes.push(z={id:uid(),title,sub:V('qs'),mins:+V('qm')||5,qs:[]});z.qs.push({q,o,a});msg='Question saved.'},
+delquiz(v){S.quizzes=S.quizzes.filter(z=>z.id!=v)},
+take(v){const z=S.quizzes.find(z=>z.id==v);U.quiz={...z,i:0,ans:[],end:Date.now()+z.mins*6e4};U.res=null},
+jump(v){U.quiz.i=+v;U.sure=0},
+submit(){if(U.sure)finish();else U.sure=1},
+month(v){U.month=+v?U.month+ +v:0},pick(v){U.sel=v},
+addev(){if(!V('et'))return msg='Give the event a title.';if(U.sel<today())return msg='Choose today or a future date.';S.events.push({id:uid(),date:U.sel,title:V('et'),type:V('ey'),sub:V('es')})},
+delev(v){S.events=S.events.filter(e=>e.id!=v)},
+ask(v){const t=V('ts');U.topic=t;const name=t.split(': ')[1]||'this topic';const r=/example/i.test(v)?`Find one solved textbook example on ${name}. Cover the solution, try it, then compare each line.`:/practi|quiz/i.test(v)?`Practice: explain the main idea of ${name} in three sentences, then solve one problem without notes. Then try Quiz Studio.`:`Steps for ${name}:\n1. Write what you already know.\n2. Learn the key definitions and formulas.\n3. Work one example.\n4. Explain it aloud in plain words.`;S.chat.push({me:1,t:v},{t:r})},
+send(){const v=V('ci');if(v)A.ask(v)},newchat(){S.chat=[]},
+profile(){S.name=V('fn')||S.name;Object.entries({school:'fs',level:'fl',course:'fc',section:'fx',board:'fb',city:'fci',dob:'fd',goal:'fg'}).forEach(([k,id])=>S[k]=V(id));msg='Profile saved.'},
+wipe(){if(!U.wipe){U.wipe=1;return}Object.assign(S,{subjects:[],events:[],plan:[],draft:null,sessions:[],timer:null,results:[],chat:[],quizzes:[]});U.wipe=0}};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(a!='end')U.end=0;if(a!='delsub')U.del=0;await A[a](b.dataset.v);save();render()});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.c){S.subjects.forEach(s=>s.topics.forEach(x=>{if(x.id==t.dataset.c)x.done=t.checked}));save();render()}
+ if('show' in t.dataset)['ap','ac'].forEach(i=>$(i)&&($(i).type=t.checked?'text':'password'));
+ if(t.id=='ts')U.topic=t.value});
+document.addEventListener('input',e=>{const o=e.target.dataset.o;if(o&&U.quiz)U.quiz.ans[U.quiz.i]=o=='text'?e.target.value:o});
+setInterval(()=>{if($('clock'))$('clock').textContent=clockText();if(U.quiz&&S){const s=Math.ceil((U.quiz.end-Date.now())/1000);if(s<=0)finish();else if($('qclock'))$('qclock').textContent=(s/60|0)+':'+String(s%60).padStart(2,'0')}},500);
+render();
+</script></body></html>
